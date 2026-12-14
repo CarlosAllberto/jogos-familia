@@ -200,17 +200,12 @@ function Playing({ state, send, onNewRound }: { state: PublicState; send: (m: Co
             return (
               <button
                 key={l}
-                className={`sticker relative !min-h-14 !px-0 !text-3xl ${hit ? '!bg-marker' : ''} ${miss ? '!bg-paper-dark text-graphite' : ''}`}
+                className={`sticker relative !min-h-14 !px-0 !text-3xl ${hit ? '!bg-marker' : ''} ${miss ? '!bg-ink-red !text-white' : ''}`}
                 aria-label={hit ? `${l}, tem na palavra` : miss ? `${l}, não tem` : l}
                 onClick={() => press(l)}
               >
                 {l}
                 {hit && <RiCheckLine aria-hidden className="absolute top-0.5 right-0.5 size-4 text-ink-green" />}
-                {miss && (
-                  <svg viewBox="0 0 10 10" className="absolute inset-2" aria-hidden>
-                    <path d="M1 1 L9 9 M9 1 L1 9" stroke="var(--color-ink-red)" strokeWidth={1.2} strokeLinecap="round" />
-                  </svg>
-                )}
               </button>
             )
           })}

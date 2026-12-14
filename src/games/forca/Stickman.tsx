@@ -377,7 +377,7 @@ export function SpeechBubble({ text, tone = 'normal', targetRef }: BubbleProps) 
       const dx = hx - (left + x)
       const dy = Math.max(t.top + t.height / 2 - bottom, 1)
       // ponta curta: aponta para a boca mas para antes do rosto
-      const h = Math.min(Math.max(dy * 0.35, 18), 40)
+      const h = Math.min(Math.max(dy * 0.35, 18), 28)
       const skew = Math.max(-60, Math.min(60, (Math.atan2(dx, dy) * 180) / Math.PI))
       setTail({ x, h, skew })
     }

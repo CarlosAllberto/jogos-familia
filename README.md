@@ -9,6 +9,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646cff)
 ![Static site](https://img.shields.io/badge/backend-none-lightgrey)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [Features](#features) • [Install](#install) • [Usage](#usage) • [Deploy](#deploy) • [How it works](#how-it-works) • [Add a game](#add-a-game) • [Limitations](#limitations)
 

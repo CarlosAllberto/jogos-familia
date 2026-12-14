@@ -43,9 +43,11 @@ export function TvScreen({ link }: { link: HostLink }) {
 
   const r = useReactions(state)
   const playing = state.phase !== 'setup'
+  // palavra longa: a coluna da palavra ganha espaço e o boneco encolhe um pouco, para a letra não ficar miúda
+  const long = playing && longestWord(state.word) > LONG_WORD
 
   return (
-    <div className="grid h-full grid-cols-[1fr_1.15fr] gap-6">
+    <div className={`grid h-full gap-6 ${long ? 'grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)]' : 'grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]'}`}>
       <PageTurn turnKey={`${state.phase === 'playing'}-${state.usedWords.length}`} sound />
       <section className="relative flex items-center justify-center">
         <div className="relative">
@@ -59,8 +61,8 @@ export function TvScreen({ link }: { link: HostLink }) {
             className="h-[min(70vh,640px)] w-auto max-w-full"
           />
           {r.phrase && (
-            // preso ao desenho: a base do balão fica em 10% da altura, bem acima da cabeça (que começa em ~22%)
-            <div className="absolute right-[-15%] bottom-[90%] left-[-15%] flex justify-center">
+            // preso ao desenho: o balão fica todo acima do topo, e a ponta curta para antes da trave da forca (~8%)
+            <div className="absolute right-[-15%] bottom-full left-[-15%] flex justify-center">
               <SpeechBubble targetRef={r.mouthRef} text={r.phrase.text} tone={r.phrase.nervous ? 'nervous' : 'normal'} />
             </div>
           )}
@@ -69,7 +71,7 @@ export function TvScreen({ link }: { link: HostLink }) {
 
       <section className="relative z-10 flex flex-col justify-center gap-8 pr-6">
         {playing && state.category ? <RoundInfo state={state} /> : <SetupHint />}
-        {playing && <Word state={state} />}
+        {playing && <Word state={state} long={long} />}
         {playing && <TriedLetters state={state} />}
         {state.phase === 'won' && <EndNote title="Você acertou!" />}
         {state.phase === 'lost' && <EndNote title="Não foi dessa vez!" />}
@@ -107,14 +109,21 @@ function RoundInfo({ state }: { state: State }) {
 }
 
 /** Palavra em tracinhos. Mostra acentos; no fim, letras que faltaram aparecem em vermelho. */
-function Word({ state }: { state: State }) {
+const LONG_WORD = 10
+const longestWord = (word: string) => Math.max(...word.split(' ').map((w) => w.length))
+
+function Word({ state, long }: { state: State; long: boolean }) {
   const hidden = state.phase === 'playing'
   const words = state.word.split(' ')
+  // palavra longa (até 14 letras, ex.: LIQUIDIFICADOR) encolhe a letra para caber numa linha da coluna
+  const longest = longestWord(state.word)
+  // cada letra ocupa ~1,07em; k é quanto da largura da tela (em vw) a palavra pode usar na coluna dela
+  const k = long ? 46 : 38
   let i = 0
   return (
-    <div className="flex flex-wrap gap-x-10 gap-y-4" aria-label={hidden ? 'Palavra secreta' : `A palavra era ${state.word}`}>
+    <div className="flex flex-wrap gap-x-[0.6em] gap-y-[0.3em]" style={{ fontSize: `min(5rem, 5.5vw, ${(k / longest).toFixed(2)}vw)` }} aria-label={hidden ? 'Palavra secreta' : `A palavra era ${state.word}`}>
       {words.map((w, wi) => (
-        <div key={wi} className="flex gap-2">
+        <div key={wi} className="flex gap-[0.12em]">
           {[...w].map((ch, ci) => {
             const n = i++
             const sym = ch === '-'
@@ -123,7 +132,7 @@ function Word({ state }: { state: State }) {
             return (
               <span
                 key={ci}
-                className={`flex h-[1.3em] w-[0.95em] items-end justify-center font-[family-name:var(--font-title)] text-[clamp(2.5rem,5.5vw,5rem)] leading-none font-bold ${sym ? '' : 'border-b-4 border-ink-dark'}`}
+                className={`flex h-[1.3em] w-[0.95em] items-end justify-center font-[family-name:var(--font-title)] leading-none font-bold ${sym ? '' : 'border-b-4 border-ink-dark'}`}
                 style={{ rotate: `${((n * 5) % 7) - 3}deg` }}
               >
                 {show && <span className={got ? 'marker px-1 text-ink' : 'text-ink-red'}>{ch}</span>}
@@ -136,7 +145,7 @@ function Word({ state }: { state: State }) {
   )
 }
 
-/** Letras já tentadas: acerto com marca-texto, erro riscado com X vermelho. */
+/** Letras já tentadas: acerto com marca-texto amarelo, erro com marca-texto vermelho. */
 function TriedLetters({ state }: { state: State }) {
   const all = [...state.hits.map((l) => ({ l, ok: true })), ...state.misses.map((l) => ({ l, ok: false }))]
   if (!all.length) return <p className="text-2xl text-graphite">Nenhuma letra ainda.</p>
@@ -144,12 +153,7 @@ function TriedLetters({ state }: { state: State }) {
     <ul className="flex flex-wrap gap-3 text-4xl" aria-label="Letras tentadas">
       {all.map(({ l, ok }) => (
         <li key={l} className="relative px-1" aria-label={`${l}: ${ok ? 'tem' : 'não tem'}`}>
-          <span className={ok ? 'marker px-1' : 'text-graphite'}>{l}</span>
-          {!ok && (
-            <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-              <path d="M1 1 L9 9 M9 1 L1 9" pathLength={1} className="draw" stroke="var(--color-ink-red)" strokeWidth={1.3} strokeLinecap="round" fill="none" />
-            </svg>
-          )}
+          <span className={ok ? 'marker px-1' : 'marker marker-red px-1'}>{l}</span>
         </li>
       ))}
     </ul>
