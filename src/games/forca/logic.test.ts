@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest'
+import { CATEGORIES, canHint, initialState, normalize, pickWord, reducer, revealed, type Action, type State } from './logic'
+import words from './words.json'
+import frases from './frases.json'
+
+const start = (word: string, state: State = initialState): State =>
+  reducer(state, { type: 'START_ROUND', category: 'animais', level: 'normal', word })
+
+const play = (state: State, ...actions: Action[]) => actions.reduce(reducer, state)
+const letters = (...ls: string[]): Action[] => ls.map((letter) => ({ type: 'GUESS_LETTER', letter }))
+
+describe('acentos e cedilha', () => {
+  it('normaliza acentos e ç', () => {
+    expect(normalize('Ação Pêssego Jacaré')).toBe('ACAO PESSEGO JACARE')
+  })
+
+  it('tocar A revela Ã, Á e A, mantendo os acentos na palavra mostrada', () => {
+    const s = play(start('MAÇÃ'), ...letters('A'))
+    expect(revealed(s)).toEqual([null, 'A', null, 'Ã'])
+    expect(s.event).toEqual({ kind: 'correct', letter: 'A' })
+  })
+
+  it('tocar C revela o Ç', () => {
+    const s = play(start('MAÇÃ'), ...letters('C'))
+    expect(revealed(s)).toEqual([null, null, 'Ç', null])
+  })
+
+  it('espaço e hífen aparecem desde o início e não precisam ser adivinhados', () => {
+    const s = start('GUARDA-CHUVA')
+    expect(revealed(s)[6]).toBe('-')
+    expect(revealed(start('O REI LEÃO'))[1]).toBe(' ')
+  })
+})
+
+describe('vitória e derrota', () => {
+  it('vence quando todas as letras aparecem', () => {
+    const s = play(start('LEÃO'), ...letters('L', 'E', 'A', 'O'))
+    expect(s.phase).toBe('won')
+    expect(s.event).toEqual({ kind: 'win' })
+    expect(s.score).toEqual({ wins: 1, losses: 0 })
+  })
+
+  it('perde com 6 erros e a palavra é revelada', () => {
+    const s = play(start('LEÃO'), ...letters('B', 'C', 'D', 'F', 'G', 'H'))
+    expect(s.phase).toBe('lost')
+    expect(s.errors).toBe(6)
+    expect(s.score).toEqual({ wins: 0, losses: 1 })
+    expect(revealed(s).join('')).toBe('LEÃO')
+  })
+
+  it('ignora jogadas depois que a rodada acaba', () => {
+    const won = play(start('UVA'), ...letters('U', 'V', 'A'))
+    expect(reducer(won, { type: 'GUESS_LETTER', letter: 'Z' })).toBe(won)
+  })
+})
+
+describe('letra repetida', () => {
+  it('não conta como erro, nem se a letra for certa nem errada', () => {
+    const s = play(start('GATO'), ...letters('G', 'Z', 'G', 'Z'))
+    expect(s.errors).toBe(1)
+    expect(s.event).toEqual({ kind: 'repeat', letter: 'Z' })
+  })
+
+  it('letra com acento conta como repetida da letra sem acento', () => {
+    const s = play(start('LEÃO'), ...letters('A', 'Ã'))
+    expect(s.event).toEqual({ kind: 'repeat', letter: 'A' })
+  })
+
+  it('ignora o que não é letra', () => {
+    const s = start('GATO')
+    expect(reducer(s, { type: 'GUESS_LETTER', letter: '7' })).toBe(s)
+    expect(reducer(s, { type: 'GUESS_LETTER', letter: 'AB' })).toBe(s)
+  })
+})
+
+describe('dica', () => {
+  it('revela uma letra oculta e custa 1 erro', () => {
+    const s = play(start('GATO'), { type: 'HINT', rand: 0 })
+    expect(s.hits).toEqual(['G'])
+    expect(s.errors).toBe(1)
+    expect(s.event).toEqual({ kind: 'hint', letter: 'G' })
+  })
+
+  it('só uma dica por rodada', () => {
+    const s = play(start('GATO'), { type: 'HINT', rand: 0 }, { type: 'HINT', rand: 0 })
+    expect(s.errors).toBe(1)
+    expect(canHint(s)).toBe(false)
+  })
+
+  it('não revela letra já descoberta', () => {
+    const s = play(start('GATO'), ...letters('G', 'A', 'T'), { type: 'HINT', rand: 0 })
+    expect(s.phase).toBe('won')
+    expect(s.hits).toContain('O')
+  })
+
+  it('fica bloqueada com 5 erros, para a dica não fazer perder', () => {
+    const s = play(start('GATO'), ...letters('B', 'C', 'D', 'E', 'F'))
+    expect(canHint(s)).toBe(false)
+    expect(reducer(s, { type: 'HINT', rand: 0 })).toBe(s)
+  })
+
+  it('a dica volta na rodada seguinte', () => {
+    const s = start('PATO', play(start('GATO'), { type: 'HINT', rand: 0 }))
+    expect(canHint(s)).toBe(true)
+  })
+})
+
+describe('chute da palavra', () => {
+  it('acertar vence, aceitando sem acento e em minúsculas', () => {
+    const s = play(start('JACARÉ'), { type: 'GUESS_WORD', word: 'jacare' })
+    expect(s.phase).toBe('won')
+    expect(revealed(s).join('')).toBe('JACARÉ')
+  })
+
+  it('ignora espaços e hífen no chute', () => {
+    expect(play(start('GUARDA-CHUVA'), { type: 'GUESS_WORD', word: 'guarda chuva' }).phase).toBe('won')
+  })
+
+  it('errar perde 1 vida e a rodada continua', () => {
+    const s = play(start('JACARÉ'), { type: 'GUESS_WORD', word: 'TUCANO' })
+    expect(s.errors).toBe(1)
+    expect(s.phase).toBe('playing')
+    expect(s.event).toEqual({ kind: 'wrongWord' })
+  })
+
+  it('errar o chute no último erro perde a rodada', () => {
+    const s = play(start('GATO'), ...letters('B', 'C', 'D', 'E', 'F'), { type: 'GUESS_WORD', word: 'PATO' })
+    expect(s.phase).toBe('lost')
+  })
+
+  it('chute vazio é ignorado', () => {
+    const s = start('GATO')
+    expect(reducer(s, { type: 'GUESS_WORD', word: '  ' })).toBe(s)
+  })
+})
+
+describe('rodadas e sorteio', () => {
+  it('nova rodada zera erros e guarda o placar', () => {
+    const lost = play(start('UVA'), ...letters('B', 'C', 'D', 'E', 'F', 'G'))
+    const next = start('PERA', lost)
+    expect(next.errors).toBe(0)
+    expect(next.misses).toEqual([])
+    expect(next.score).toEqual({ wins: 0, losses: 1 })
+    expect(next.usedWords).toEqual(['UVA', 'PERA'])
+  })
+
+  it('não repete palavras já usadas na sessão', () => {
+    const list = words.crianca.cores
+    const used = list.slice(0, -1)
+    for (const r of [0, 0.5, 0.99]) expect(pickWord('crianca', 'cores', used, r)).toBe(list[list.length - 1])
+  })
+
+  it('quando todas as palavras foram usadas, volta a sortear da lista inteira', () => {
+    expect(words.crianca.cores).toContain(pickWord('crianca', 'cores', words.crianca.cores, 0.3))
+  })
+})
+
+describe('conteúdo', () => {
+  it('cada categoria tem pelo menos 15 palavras', () => {
+    for (const level of ['normal', 'crianca'] as const)
+      for (const c of CATEGORIES[level]) expect((words[level] as Record<string, string[]>)[c].length).toBeGreaterThanOrEqual(15)
+  })
+
+  it('modo criança só tem palavras curtas (até 6 letras)', () => {
+    for (const list of Object.values(words.crianca)) for (const w of list) expect(w.length).toBeLessThanOrEqual(6)
+  })
+
+  it('frases do boneco cabem em 1 linha (até 22 caracteres)', () => {
+    for (const list of Object.values(frases)) for (const f of list) expect(f.length).toBeLessThanOrEqual(22)
+  })
+})

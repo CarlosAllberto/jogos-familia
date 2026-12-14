@@ -1,0 +1,239 @@
+@import "tailwindcss";
+/* Base do AlignUI (comportamento e acessibilidade); o caderno sobrescreve a aparência logo abaixo. */
+@import "./alignui.css";
+
+/* Tema "caderno rabiscado": tokens compartilhados por todos os jogos da plataforma. */
+@theme {
+  --color-paper: #f6f0dc;
+  --color-paper-dark: #ebe2c6;
+  --color-rule: #a9c3df;
+  --color-margin: #e39a9a;
+  --color-ink: #1f3c99;
+  --color-ink-dark: #1d2340;
+  --color-ink-red: #c3283a;
+  --color-ink-green: #23784a;
+  --color-graphite: #6d6b70;
+  --color-graphite-light: #b7b3ad;
+  --color-marker: #ffe94d;
+  --color-postit: #fff3a6;
+  --color-tape: #f3ecd2;
+
+  --font-title: "Caveat", "Patrick Hand", cursive;
+  --font-hand: "Patrick Hand", "Caveat", cursive;
+
+  --radius-sketch: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --shadow-paper: 2px 3px 0 rgb(29 35 64 / 0.18);
+  --shadow-sticker: 3px 4px 0 rgb(29 35 64 / 0.22);
+
+  /* AlignUI → caderno: os componentes usam estes nomes, então trocá-los muda o visual sem editar componente */
+  --font-sans: var(--font-hand);
+  --color-primary-base: var(--color-ink);
+  --color-primary-dark: #17307c;
+  --color-primary-darker: #17307c;
+  --color-primary-alpha-10: rgb(31 60 153 / 0.1);
+  --color-primary-alpha-16: rgb(31 60 153 / 0.16);
+  --color-error-base: var(--color-ink-red);
+  --color-success-base: var(--color-ink-green);
+  --color-bg-white-0: #fffdf4;
+  --color-bg-weak-50: var(--color-paper-dark);
+  --color-bg-soft-200: #ddd3b5;
+  --color-bg-sub-300: #cfc4a2;
+  --color-bg-strong-950: var(--color-ink-dark);
+  --color-text-strong-950: var(--color-ink-dark);
+  --color-text-sub-600: var(--color-graphite);
+  --color-text-soft-400: var(--color-graphite);
+  --color-text-disabled-300: var(--color-graphite-light);
+  --color-text-white-0: #fffdf4;
+  --color-stroke-soft-200: var(--color-ink-dark);
+  --color-stroke-strong-950: var(--color-ink-dark);
+  --color-static-white: #fffdf4;
+  --color-static-black: var(--color-ink-dark);
+  --color-overlay: rgb(29 35 64 / 0.45);
+  --radius-10: 14px;
+  --radius-20: 22px;
+}
+
+/* Opção "letras maiores": tudo em rem cresce junto */
+html.big-text {
+  font-size: 125%;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink-dark);
+  font-family: var(--font-hand);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Folha pautada: linhas azuis, margem vermelha, textura e vinheta, tudo em CSS. */
+.paper {
+  position: relative;
+  min-height: 100%;
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(ellipse at center, transparent 55%, rgb(120 90 30 / 0.18) 100%),
+    linear-gradient(90deg, transparent 5.5rem, var(--color-margin) 5.5rem, var(--color-margin) calc(5.5rem + 2px), transparent calc(5.5rem + 2px)),
+    repeating-linear-gradient(180deg, transparent 0 2.35rem, var(--color-rule) 2.35rem calc(2.35rem + 1px)),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .2 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-attachment: fixed;
+}
+
+/* Celular: sem furos nem linha da margem, para o conteúdo usar a largura toda com espaço igual dos dois lados */
+@media (max-width: 639px) {
+  .paper {
+    background-image:
+      radial-gradient(ellipse at center, transparent 55%, rgb(120 90 30 / 0.18) 100%),
+      repeating-linear-gradient(180deg, transparent 0 2.35rem, var(--color-rule) 2.35rem calc(2.35rem + 1px));
+  }
+  .paper::before {
+    display: none;
+  }
+}
+
+/* Furos do caderno na lateral */
+.paper::before {
+  content: "";
+  position: fixed;
+  left: 1.6rem;
+  top: 0;
+  bottom: 0;
+  width: 1.5rem;
+  background-image: radial-gradient(circle at center, #d8cfb4 0 0.55rem, rgb(0 0 0 / 0.12) 0.6rem, transparent 0.7rem);
+  background-size: 1.5rem 7rem;
+  background-position: center 2rem;
+  pointer-events: none;
+}
+
+.coffee-stain {
+  position: absolute;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  border: 0.45rem solid rgb(150 100 40 / 0.13);
+  box-shadow: inset 0 0 1.2rem rgb(150 100 40 / 0.12);
+  pointer-events: none;
+}
+
+.tape {
+  position: absolute;
+  width: 7rem;
+  height: 2rem;
+  background: rgb(243 236 210 / 0.75);
+  border-left: 2px dashed rgb(0 0 0 / 0.06);
+  border-right: 2px dashed rgb(0 0 0 / 0.06);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  pointer-events: none;
+}
+
+.dog-ear {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 4rem;
+  height: 4rem;
+  background: linear-gradient(315deg, var(--color-paper-dark) 0 50%, rgb(0 0 0 / 0.12) 50% 52%, transparent 52%);
+  pointer-events: none;
+}
+
+/* Botão adesivo: borda rabiscada e foco enorme para controle remoto */
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 56px;
+  padding: 0.5rem 1.1rem;
+  background: #fffdf4;
+  color: var(--color-ink-dark);
+  border: 2.5px solid var(--color-ink-dark);
+  border-radius: var(--radius-sketch);
+  box-shadow: var(--shadow-sticker);
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.sticker:active {
+  transform: translate(2px, 3px);
+}
+.sticker:focus-visible {
+  outline: 5px solid var(--color-marker);
+  outline-offset: 4px;
+  transform: rotate(-1.5deg) scale(1.06);
+}
+.sticker[aria-pressed="true"] {
+  background: var(--color-marker);
+}
+
+.sticker.tone-primary {
+  background: var(--color-ink);
+  color: #fffdf4;
+}
+.sticker.tone-danger {
+  color: var(--color-ink-red);
+  border-color: var(--color-ink-red);
+}
+.sticker:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Cartão de papel (modais, bilhetes) */
+.paper-card {
+  background: #fffdf4;
+  border: 2.5px solid var(--color-ink-dark);
+  border-radius: var(--radius-sketch);
+  box-shadow: var(--shadow-paper);
+  font-family: var(--font-hand);
+}
+
+/* Letra que acertou: marca-texto passado por cima */
+.marker {
+  background: linear-gradient(100deg, transparent 4%, var(--color-marker) 6% 94%, transparent 96%);
+  border-radius: 0.3em 0.6em 0.4em 0.5em;
+}
+
+/* Traço de caneta: o path aparece como se estivesse sendo desenhado */
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.55s ease-out forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* Virar a página do caderno (transição entre telas) */
+.page-turn {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  transform-origin: left center;
+  box-shadow: 8px 0 24px rgb(0 0 0 / 0.2);
+  animation: page-turn 0.75s ease-in forwards;
+}
+@keyframes page-turn {
+  from { transform: perspective(1800px) rotateY(0); opacity: 1; }
+  to { transform: perspective(1800px) rotateY(-110deg); opacity: 0; }
+}

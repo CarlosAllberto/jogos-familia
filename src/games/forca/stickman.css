@@ -1,0 +1,423 @@
+/* Boneco de palito: só anima transform, opacity e stroke-dashoffset (leve para TVs fracas). */
+
+.sm-root {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sm-gallows {
+  stroke: var(--color-graphite);
+  stroke-width: 6;
+}
+.sm-rope {
+  stroke: #8a6a3d;
+  stroke-width: 4;
+}
+.sm-knot {
+  fill: #a8834d;
+  stroke-width: 3;
+}
+.sm-coils {
+  stroke: #6e5230;
+  stroke-width: 2;
+}
+/* cabeça preenchida com papel para esconder a corda que passa por trás */
+.sm-head {
+  fill: var(--color-paper);
+}
+.sm-ink {
+  stroke: var(--color-ink);
+  stroke-width: 6.5;
+}
+.sm-face {
+  stroke: var(--color-ink);
+  stroke-width: 3.5;
+}
+.sm-face .sm-fill {
+  fill: var(--color-ink);
+  stroke: none;
+}
+
+/* ---------- cadeira ---------- */
+.sm-chair {
+  stroke: #6b4a2b;
+  stroke-width: 6;
+}
+.sm-seat {
+  fill: #c4935c;
+  stroke-width: 4;
+}
+.sm-chair-tilt {
+  transform-origin: 240px 382px;
+  transition: transform 0.6s cubic-bezier(0.4, 1.6, 0.6, 1);
+}
+.sm-chair-tilt.is-wobbly {
+  animation: sm-chair-wobble 0.9s ease-in-out infinite;
+}
+.sm-piece {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: var(--to);
+  animation: sm-piece-fall 0.7s ease-in both;
+}
+/* chutada na vitória: sai girando pra longe */
+.sm-kicked {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sm-kicked 0.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+/* chute: corpo inclina pra trás no impulso */
+.sm-kick-lean {
+  transform-origin: 196px 324px;
+  transform: rotate(-7deg);
+}
+.sm-pow {
+  fill: var(--color-marker);
+  stroke: var(--color-ink-red);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sm-pop 0.3s ease-out both;
+}
+/* dança: um pulinho a cada troca de perna (2 por ciclo de 0,6s) */
+.sm-hop {
+  animation: sm-hop 0.3s ease-in-out infinite;
+}
+/* equilibrando na cadeira bamba (a partir de 3 erros) */
+.sm-balance {
+  transform-origin: 210px 155px;
+  animation: sm-balance 1.4s ease-in-out infinite;
+}
+
+/* ---------- loops ---------- */
+.sm-swing {
+  transform-origin: 210px 40px;
+  animation: sm-swing 3.6s ease-in-out infinite;
+  transition: transform 0.8s ease;
+}
+.sm-swing.is-still {
+  animation: none;
+}
+.sm-drop {
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.6, 1.4);
+}
+.sm-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sm-blink 4.2s infinite;
+}
+.sm-body {
+  /* o pescoço é o pivô: com a corda presa, o corpo gira e estica mas não sai do laço */
+  transform-origin: 210px 155px;
+}
+.mood-idle {
+  animation: sm-breathe 2.8s ease-in-out infinite;
+}
+
+/* ---------- reações ---------- */
+.mood-happy {
+  animation: sm-wiggle 0.9s ease-out;
+}
+.mood-scared {
+  animation: sm-shake 0.5s linear;
+}
+.mood-panic {
+  animation: sm-quiver 0.14s linear infinite;
+}
+.mood-confused {
+  animation: sm-tilt 1s ease-in-out;
+}
+.sm-scratch {
+  transform-origin: 210px 172px;
+  animation: sm-scratch 0.22s ease-in-out 5 alternate;
+}
+.mood-lose {
+  animation: sm-sag 1.4s ease-out forwards;
+}
+
+.sm-sweat path {
+  fill: #7cc0ec;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  opacity: 0;
+  animation: sm-sweat-r 0.8s ease-out forwards;
+}
+.sm-sweat path:nth-child(2) {
+  animation-name: sm-sweat-l;
+  animation-delay: 0.1s;
+}
+.sm-sweat.is-loop path {
+  animation-iteration-count: infinite;
+}
+
+.sm-sparks path,
+.sm-star {
+  fill: var(--color-marker);
+  stroke: var(--color-ink-dark);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sm-pop 0.6s ease-out both;
+}
+.sm-star {
+  animation: sm-twinkle 1.1s ease-in-out infinite;
+}
+
+.sm-bulb path {
+  fill: var(--color-marker);
+  stroke: var(--color-ink-dark);
+  stroke-width: 2.5;
+  animation: sm-bulb 1.2s ease-out both;
+}
+.sm-bulb .sm-rays {
+  fill: none;
+  animation-delay: 0.3s;
+}
+
+.sm-mark,
+.sm-mark-small {
+  fill: var(--color-ink-red);
+  stroke: none;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 64px;
+  animation: sm-bulb 0.5s ease-out both;
+}
+.sm-mark-small {
+  font-size: 34px;
+}
+.sm-shout path {
+  fill: #fffdf4;
+  stroke: var(--color-ink-red);
+  stroke-width: 2.5;
+}
+.sm-shout {
+  transform-origin: 272px 60px;
+  animation: sm-tremble 0.2s linear infinite;
+}
+
+.sm-fart path {
+  fill: #c3d08f;
+  stroke: #7b8a4a;
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sm-puff 1.4s ease-out both;
+}
+.sm-fart .sm-stink {
+  fill: none;
+  stroke: #7b8a4a;
+  stroke-width: 2.5;
+  animation: sm-stink 1.4s ease-in-out 0.2s both;
+}
+
+.sm-soul {
+  animation: sm-soul 3.4s ease-in-out infinite;
+}
+.sm-soul-body {
+  fill: rgb(255 255 255 / 0.7);
+  stroke: #8fb3d9;
+  stroke-width: 5;
+}
+.sm-soul-face {
+  stroke: #8fb3d9;
+  stroke-width: 5;
+}
+.sm-wing {
+  fill: rgb(255 255 255 / 0.8);
+  stroke: #8fb3d9;
+  stroke-width: 4;
+  transform-box: fill-box;
+  animation: sm-flap-l 0.22s ease-in-out infinite alternate;
+}
+.sm-wing-l {
+  transform-origin: 100% 80%;
+}
+.sm-wing-r {
+  transform-origin: 0% 80%;
+  animation-name: sm-flap-r;
+}
+.sm-halo {
+  stroke: #d9a400;
+  stroke-width: 5;
+}
+
+.sm-confetti {
+  animation: sm-fall 2.4s linear infinite;
+}
+
+/* ---------- balão de fala ---------- */
+.sm-bubble {
+  position: relative;
+  display: inline-block;
+  /* sempre 1 linha: frases.json tem no máximo 22 caracteres por frase */
+  white-space: nowrap;
+  padding: 0.5em 0.9em;
+  background: #fffdf4;
+  border: 3px solid var(--color-ink-dark);
+  border-radius: var(--radius-sketch);
+  box-shadow: var(--shadow-paper);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 3.2vw, 3.2rem);
+  line-height: 1.1;
+  color: var(--color-ink-dark);
+  animation: sm-pop 0.35s ease-out both;
+}
+/* Rabicho: base reta colada na borda de baixo; skewX inclina a ponta na direção do boneco. */
+.sm-tail {
+  position: absolute;
+  top: calc(100% - 3px);
+  width: 1.4em;
+  margin-left: -0.7em;
+  transform-origin: 50% 0;
+}
+.sm-tail::before,
+.sm-tail::after {
+  content: "";
+  position: absolute;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.sm-tail::before {
+  inset: 0 -4px -6px;
+  background: var(--color-ink-dark);
+}
+.sm-tail::after {
+  inset: 0;
+  background: #fffdf4;
+}
+.sm-bubble.is-nervous {
+  border-color: var(--color-ink-red);
+  animation:
+    sm-pop 0.35s ease-out both,
+    sm-tremble 0.18s linear 0.35s infinite;
+}
+.sm-bubble.is-nervous .sm-tail::before {
+  background: var(--color-ink-red);
+}
+
+/* ---------- keyframes ---------- */
+@keyframes sm-swing {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+@keyframes sm-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.015); }
+}
+@keyframes sm-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+/* acerto: chacoalha as pernas de alegria pendurado */
+@keyframes sm-wiggle {
+  0%, 100% { transform: rotate(0) scaleY(1); }
+  20% { transform: rotate(-10deg) scaleY(0.96); }
+  40% { transform: rotate(9deg) scaleY(1.03); }
+  60% { transform: rotate(-6deg) scaleY(0.98); }
+  80% { transform: rotate(4deg); }
+}
+@keyframes sm-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(4deg); }
+}
+@keyframes sm-quiver {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-1.5deg); }
+  75% { transform: rotate(1.5deg); }
+}
+@keyframes sm-tremble {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1.5px, 1px); }
+  50% { transform: translate(1.5px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+}
+@keyframes sm-tilt {
+  0%, 100% { transform: rotate(0); }
+  40%, 70% { transform: rotate(-7deg); }
+}
+@keyframes sm-scratch {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+@keyframes sm-sag {
+  to { transform: scaleY(1.04); }
+}
+@keyframes sm-sweat-r {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(18px, 14px); }
+}
+@keyframes sm-sweat-l {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(-18px, 14px); }
+}
+@keyframes sm-pop {
+  0% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes sm-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(0.6) rotate(25deg); }
+}
+@keyframes sm-bulb {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  30% { opacity: 0.3; }
+  45%, 100% { opacity: 1; }
+}
+@keyframes sm-puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+  20% { opacity: 1; transform: translate(4px, 0) scale(0.9); }
+  100% { opacity: 0; transform: translate(30px, -12px) scale(1.7); }
+}
+@keyframes sm-stink {
+  0% { opacity: 0; transform: translateY(6px); }
+  30%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+@keyframes sm-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(420px); }
+}
+@keyframes sm-soul {
+  0% { opacity: 0; transform: translate(0, 10px); }
+  15% { opacity: 1; }
+  45% { transform: translate(45px, -18px); }
+  75% { opacity: 0.9; transform: translate(62px, -34px); }
+  100% { opacity: 0; transform: translate(80px, -46px); }
+}
+
+@keyframes sm-flap-l {
+  from { transform: rotate(18deg) scaleX(0.8); }
+  to { transform: rotate(-14deg) scaleX(1); }
+}
+@keyframes sm-flap-r {
+  from { transform: rotate(-18deg) scaleX(0.8); }
+  to { transform: rotate(14deg) scaleX(1); }
+}
+@keyframes sm-chair-wobble {
+  0%, 100% { transform: rotate(-13deg); }
+  50% { transform: rotate(-9deg); }
+}
+@keyframes sm-piece-fall {
+  0% { transform: none; }
+  70% { transform: var(--to); }
+  84% { transform: var(--to) translateY(-7px); }
+  100% { transform: var(--to); }
+}
+@keyframes sm-balance {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+@keyframes sm-kicked {
+  to { transform: translate(230px, -210px) rotate(640deg); opacity: 0; }
+}
+@keyframes sm-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}

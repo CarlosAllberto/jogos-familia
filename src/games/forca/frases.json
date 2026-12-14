@@ -1,0 +1,58 @@
+{
+  "acerto": [
+    "Isso aí!",
+    "Mandou bem!",
+    "Uhuul, acertou!",
+    "Que cabeça boa!",
+    "Tá voando!",
+    "Olha só, que esperto!"
+  ],
+  "erro": [
+    "Opa! Essa não tem...",
+    "Eita, quase!",
+    "Ai, ai, ai!",
+    "Ih, essa fugiu!",
+    "Calma, respira!",
+    "Socorro, tô suando!"
+  ],
+  "repetida": [
+    "Hã? Essa já foi!",
+    "Essa já foi, lembra?",
+    "Déjà vu!",
+    "Essa letra de novo?",
+    "Repetiu, hein!",
+    "Essa já tá anotada!"
+  ],
+  "dica": [
+    "Hmm... deixa eu ver.",
+    "Toma uma ajudinha!",
+    "Acendeu a lâmpada!",
+    "Psiu, olha essa letra!",
+    "Uma dica fresquinha!",
+    "Cocei e achei!"
+  ],
+  "ultimaVida": [
+    "Socorro! Só mais uma!",
+    "Tô nervoso, gente!",
+    "Agora é tudo ou nada!",
+    "Pensa bem, por favor!",
+    "Meu coração tá a mil!",
+    "Última chance!"
+  ],
+  "vitoria": [
+    "Ganhamos! Que festa!",
+    "Campeões da família!",
+    "Tô livre! Obrigado!",
+    "Isso merece um bolo!",
+    "Vocês são demais!",
+    "Que time, hein!"
+  ],
+  "derrota": [
+    "Quase! Vamos de novo?",
+    "Essa foi difícil, né?",
+    "A próxima é nossa!",
+    "Fui ali e já volto!",
+    "Faz parte! Bora outra?",
+    "Que aventura! De novo?"
+  ]
+}
