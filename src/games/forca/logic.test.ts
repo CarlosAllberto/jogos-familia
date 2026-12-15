@@ -156,9 +156,14 @@ describe('rodadas e sorteio', () => {
 })
 
 describe('conteúdo', () => {
-  it('cada categoria tem pelo menos 15 palavras', () => {
+  it('cada categoria tem pelo menos 30 palavras, sem repetidas e só com letras, espaço e hífen', () => {
     for (const level of ['normal', 'crianca'] as const)
-      for (const c of CATEGORIES[level]) expect((words[level] as Record<string, string[]>)[c].length).toBeGreaterThanOrEqual(15)
+      for (const c of CATEGORIES[level]) {
+        const list = (words[level] as Record<string, string[]>)[c]
+        expect(list.length).toBeGreaterThanOrEqual(30)
+        expect(new Set(list.map(normalize)).size).toBe(list.length)
+        for (const w of list) expect(normalize(w)).toMatch(/^[A-Z -]+$/)
+      }
   })
 
   it('modo criança só tem palavras curtas (até 6 letras)', () => {
