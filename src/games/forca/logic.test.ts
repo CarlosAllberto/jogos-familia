@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIES, canHint, initialState, normalize, pickWord, reducer, revealed, type Action, type State } from './logic'
+import {
+  CATEGORIES,
+  LETTER_POINTS,
+  WORD_POINTS,
+  canHint,
+  initialState,
+  normalize,
+  pickWord,
+  reducer,
+  revealed,
+  type Action,
+  type State,
+} from './logic'
 import words from './words.json'
 import frases from './frases.json'
 
@@ -156,11 +168,11 @@ describe('rodadas e sorteio', () => {
 })
 
 describe('conteúdo', () => {
-  it('cada categoria tem pelo menos 30 palavras, sem repetidas e só com letras, espaço e hífen', () => {
+  it('cada categoria tem pelo menos 50 palavras, sem repetidas e só com letras, espaço e hífen', () => {
     for (const level of ['normal', 'crianca'] as const)
       for (const c of CATEGORIES[level]) {
         const list = (words[level] as Record<string, string[]>)[c]
-        expect(list.length).toBeGreaterThanOrEqual(30)
+        expect(list.length).toBeGreaterThanOrEqual(50)
         expect(new Set(list.map(normalize)).size).toBe(list.length)
         for (const w of list) expect(normalize(w)).toMatch(/^[A-Z -]+$/)
       }
@@ -172,5 +184,56 @@ describe('conteúdo', () => {
 
   it('frases do boneco cabem em 1 linha (até 22 caracteres)', () => {
     for (const list of Object.values(frases)) for (const f of list) expect(f.length).toBeLessThanOrEqual(22)
+  })
+})
+
+describe('modo competitivo', () => {
+  const players = [
+    { name: 'Ana', photo: 'data:image/jpeg;base64,AAA' },
+    { name: 'Beto', photo: 'data:image/jpeg;base64,BBB' },
+  ]
+  const startComp = (word: string, state: State = initialState): State =>
+    reducer(state, { type: 'START_ROUND', category: 'animais', level: 'normal', word, mode: 'competitivo', players })
+
+  it('proíbe dicas e passa a vez a cada ação (exceto letra repetida)', () => {
+    let s = startComp('GATO')
+    expect(canHint(s)).toBe(false)
+    expect(reducer(s, { type: 'HINT', rand: 0 })).toBe(s)
+    expect(s.turn).toBe(0)
+
+    // Ana acerta G -> +10 pts e passa a vez para Beto
+    s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' })
+    expect(s.players[0].score).toBe(LETTER_POINTS)
+    expect(s.turn).toBe(1)
+
+    // letra repetida não passa a vez nem pontua
+    s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' })
+    expect(s.event).toEqual({ kind: 'repeat', letter: 'G' })
+    expect(s.turn).toBe(1)
+
+    // Beto erra Z -> 0 pts e volta a vez para Ana
+    s = reducer(s, { type: 'GUESS_LETTER', letter: 'Z' })
+    expect(s.players[1].score).toBe(0)
+    expect(s.turn).toBe(0)
+  })
+
+  it('chutar a palavra certa dá mais pontos e mantém placar entre rodadas até encerrar', () => {
+    let s = startComp('GATO')
+    s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' }) // Ana +10, turn -> 1
+    s = reducer(s, { type: 'GUESS_WORD', word: 'GATO' }) // Beto +50 e vence
+    expect(s.phase).toBe('won')
+    expect(s.players.map((p) => p.score)).toEqual([LETTER_POINTS, WORD_POINTS])
+
+    // nova rodada preserva pontos e roda quem começa
+    s = reducer(s, { type: 'START_ROUND', category: 'animais', level: 'normal', word: 'PATO', mode: 'competitivo' })
+    expect(s.players.map((p) => p.score)).toEqual([LETTER_POINTS, WORD_POINTS])
+    expect(s.turn).toBe(0)
+
+    // encerrar mostra placar final; jogar de novo zera pontos
+    s = reducer(s, { type: 'FINISH_COMPETITION' })
+    expect(s.phase).toBe('finished')
+    s = reducer(s, { type: 'START_ROUND', category: 'animais', level: 'normal', word: 'SAPO', mode: 'competitivo', resetScores: true })
+    expect(s.players.map((p) => p.score)).toEqual([0, 0])
+    expect(s.turn).toBe(0)
   })
 })
