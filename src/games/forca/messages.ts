@@ -43,6 +43,7 @@ export type PublicState = {
   score: State['score']
   players: Player[]
   turn: number
+  turnLocked: boolean
   event: GameEvent | null
   seq: number
 }
@@ -63,6 +64,7 @@ export function toPublic(s: State): PublicState {
     score: s.score,
     players: s.players,
     turn: s.turn,
+    turnLocked: s.turnLocked,
     event: s.event,
     seq: s.seq,
   }

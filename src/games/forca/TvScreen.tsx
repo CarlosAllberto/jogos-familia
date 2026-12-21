@@ -6,13 +6,10 @@ import { sfx, type SoundName } from '@/platform/audio'
 import { PageTurn } from '@/platform/ui'
 import { initialState, MAX_ERRORS, normalize, pickWord, randomCategory, reducer, type Player, type State } from './logic'
 import { parseControllerMsg, toPublic, type TvMsg } from './messages'
-import { SpeechBubble, Stickman, type Mood } from './Stickman'
+import { Stickman, type Mood } from './Stickman'
 import { CATEGORY_LABEL } from './labels'
-import frases from './frases.json'
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-type PhraseKey = keyof typeof frases
-const pick = (k: PhraseKey) => frases[k][Math.floor(Math.random() * frases[k].length)]
 
 export function TvScreen({ link }: { link: HostLink }) {
   const [state, dispatch] = useReducer(reducer, initialState)
@@ -56,6 +53,14 @@ export function TvScreen({ link }: { link: HostLink }) {
   const competitive = state.mode === 'competitivo'
   const currentPlayer = competitive ? state.players[state.turn] : undefined
 
+  // no modo competitivo, só passa a vez quando termina a animação do boneco
+  useEffect(() => {
+    if (state.mode !== 'competitivo' || state.phase !== 'playing' || !state.turnLocked) return
+    const ms = state.event?.kind === 'correct' ? 1700 : 3100
+    const t = window.setTimeout(() => dispatch({ type: 'ADVANCE_TURN' }), ms)
+    return () => clearTimeout(t)
+  }, [state.mode, state.phase, state.turnLocked, state.seq, state.event?.kind])
+
   if (state.phase === 'finished') {
     return <CompetitivePodium players={state.players} />
   }
@@ -80,17 +85,10 @@ export function TvScreen({ link }: { link: HostLink }) {
             errors={playing ? state.errors : 0}
             mood={r.mood}
             beat={r.beat}
-            mouthRef={r.mouthRef}
             onKick={() => sfx.play('crack')}
             onFart={() => sfx.play('fart')}
             className="h-[min(70vh,640px)] w-auto max-w-full"
           />
-          {r.phrase && (
-            // preso ao desenho: o balão fica todo acima do topo, e a ponta curta para antes da trave da forca (~8%)
-            <div className="absolute right-[-15%] bottom-full left-[-15%] flex justify-center">
-              <SpeechBubble targetRef={r.mouthRef} text={r.phrase.text} tone={r.phrase.nervous ? 'nervous' : 'normal'} />
-            </div>
-          )}
         </div>
       </section>
 
@@ -308,49 +306,45 @@ function useTurnSpotlight(state: State) {
     timers.current.forEach(clearTimeout)
     timers.current = []
 
-    if (state.mode !== 'competitivo' || state.phase !== 'playing') return
+    if (state.mode !== 'competitivo' || state.phase !== 'playing' || state.turnLocked) return
     const ev = state.event
-    if (!ev || ev.kind === 'repeat') return
+    if (!ev || (ev.kind !== 'start' && ev.kind !== 'turn')) return
     const player = state.players[state.turn]
     if (!player) return
 
-    // no meio da rodada, espera um instante para todo mundo ver o resultado da jogada anterior antes de trocar
-    const delay = ev.kind === 'start' ? 0 : 950
     const duration = ev.kind === 'start' ? 2800 : 2500
     const seq = state.seq
-
+    // agenda no próximo tick para evitar setState síncrono dentro do effect
     const open = window.setTimeout(() => {
       setShown({ seq, player })
       const close = window.setTimeout(() => setShown(null), duration)
       timers.current.push(close)
-    }, delay)
+    }, 0)
     timers.current.push(open)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.seq])
 
-  if (state.mode !== 'competitivo' || state.phase !== 'playing' || !shown) return null
+  if (state.mode !== 'competitivo' || state.phase !== 'playing' || state.turnLocked || !shown) return null
   // mantém visível durante `repeat`, pois `repeat` não muda o turno nem agenda novo destaque
   return state.event?.kind === 'repeat' || shown.seq === state.seq ? shown.player : null
 }
 
-/** Transforma o último evento do jogo em humor do boneco, som e frase do balão. */
+/** Transforma o último evento do jogo em humor do boneco e som. */
 function useReactions(state: State) {
   const [mood, setMood] = useState<Mood>('idle')
   const [beat, setBeat] = useState(0)
-  const [phrase, setPhrase] = useState<{ text: string; nervous?: boolean } | null>(null)
-  const mouthRef = useRef<SVGCircleElement>(null)
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   useEffect(() => {
+    const ev = state.event
+    if (ev?.kind === 'turn') return
     timers.current.forEach(clearTimeout)
     timers.current = []
     const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
-    const ev = state.event
-    const react = (next: Mood, sound: SoundName, key: PhraseKey) => {
+    const react = (next: Mood, sound: SoundName) => {
       setMood(next)
       setBeat((b) => b + 1)
-      setPhrase({ text: pick(key), nervous: key === 'ultimaVida' })
       sfx.play(sound)
       if (next === 'win' || next === 'lose') return
       // reações curtas voltam ao repouso, ou ao pânico se só resta 1 vida
@@ -359,22 +353,20 @@ function useReactions(state: State) {
       if (lastLife && next === 'scared')
         later(900, () => {
           setMood('panic')
-          setPhrase({ text: pick('ultimaVida'), nervous: true })
           sfx.play('panic')
         })
     }
     if (!ev || ev.kind === 'start') {
       setMood('idle')
-      setPhrase(null)
-    } else if (ev.kind === 'correct') react('happy', 'correct', 'acerto')
-    else if (ev.kind === 'wrong' || ev.kind === 'wrongWord') react('scared', 'crack', 'erro')
-    else if (ev.kind === 'repeat') react('confused', 'repeat', 'repetida')
-    else if (ev.kind === 'hint') react('think', 'hint', 'dica')
-    else if (ev.kind === 'win') react('win', 'win', 'vitoria')
-    else if (ev.kind === 'lose') react('lose', 'lose', 'derrota')
+    } else if (ev.kind === 'correct') react('happy', 'correct')
+    else if (ev.kind === 'wrong' || ev.kind === 'wrongWord') react('scared', 'crack')
+    else if (ev.kind === 'repeat') react('confused', 'repeat')
+    else if (ev.kind === 'hint') react('think', 'hint')
+    else if (ev.kind === 'win') react('win', 'win')
+    else if (ev.kind === 'lose') react('lose', 'lose')
     // só reage quando chega um evento novo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.seq])
 
-  return { mood, beat, phrase, mouthRef }
+  return { mood, beat }
 }

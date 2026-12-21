@@ -25,6 +25,7 @@ export const CATEGORIES: Record<Level, Category[]> = {
 
 export type GameEvent =
   | { kind: 'start' }
+  | { kind: 'turn' }
   | { kind: 'correct'; letter: string }
   | { kind: 'wrong'; letter: string }
   | { kind: 'repeat'; letter: string }
@@ -50,6 +51,8 @@ export type State = {
   players: Player[]
   /** índice em `players` de quem está na vez no modo competitivo */
   turn: number
+  /** enquanto true (animação do boneco rodando), aguarda ADVANCE_TURN antes de passar a vez */
+  turnLocked: boolean
   /** último acontecimento, com número de sequência para a tela reagir uma vez só */
   event: GameEvent | null
   seq: number
@@ -69,6 +72,7 @@ export type Action =
   | { type: 'GUESS_WORD'; word: string }
   /** rand (0 ≤ rand < 1) escolhe qual letra oculta revelar; vem de fora para o reducer ser puro */
   | { type: 'HINT'; rand: number }
+  | { type: 'ADVANCE_TURN' }
   | { type: 'FINISH_COMPETITION' }
   | { type: 'GO_SETUP' }
 
@@ -86,6 +90,7 @@ export const initialState: State = {
   score: { wins: 0, losses: 0 },
   players: [],
   turn: 0,
+  turnLocked: false,
   event: null,
   seq: 0,
 }
@@ -130,19 +135,16 @@ function awardCurrent(players: Player[], turn: number, points: number): Player[]
   return players.map((p, i) => (i === turn ? { ...p, score: p.score + points } : p))
 }
 
-function nextTurn(state: State): number {
-  return state.mode === 'competitivo' && state.phase === 'playing' && state.players.length > 0
-    ? (state.turn + 1) % state.players.length
-    : state.turn
-}
-
 function finish(state: State, extra: Partial<State>): State {
   const next = { ...state, ...extra }
   if (next.errors >= MAX_ERRORS)
-    return { ...next, phase: 'lost', event: { kind: 'lose' }, score: { ...next.score, losses: next.score.losses + 1 } }
+    return { ...next, phase: 'lost', turnLocked: false, event: { kind: 'lose' }, score: { ...next.score, losses: next.score.losses + 1 } }
   if (lettersOf(next.word).every((l) => next.hits.includes(l)))
-    return { ...next, phase: 'won', event: { kind: 'win' }, score: { ...next.score, wins: next.score.wins + 1 } }
-  return { ...next, turn: nextTurn(next) }
+    return { ...next, phase: 'won', turnLocked: false, event: { kind: 'win' }, score: { ...next.score, wins: next.score.wins + 1 } }
+  return {
+    ...next,
+    turnLocked: next.mode === 'competitivo' && next.players.length > 0,
+  }
 }
 
 export function reducer(state: State, action: Action): State {
@@ -178,12 +180,13 @@ export function reducer(state: State, action: Action): State {
         usedWords: [...state.usedWords, action.word],
         players,
         turn,
+        turnLocked: false,
         event: { kind: 'start' },
       }
     }
 
     case 'GUESS_LETTER': {
-      if (state.phase !== 'playing') return state
+      if (state.phase !== 'playing' || state.turnLocked) return state
       const letter = normalize(action.letter)
       if (!isLetter(letter)) return state
       if (state.hits.includes(letter) || state.misses.includes(letter))
@@ -196,7 +199,7 @@ export function reducer(state: State, action: Action): State {
     }
 
     case 'GUESS_WORD': {
-      if (state.phase !== 'playing') return state
+      if (state.phase !== 'playing' || state.turnLocked) return state
       const clean = (t: string) => [...normalize(t)].filter((c) => /[A-Z]/.test(c)).join('')
       if (!clean(action.word)) return state
       if (clean(action.word) === clean(state.word)) {
@@ -213,11 +216,21 @@ export function reducer(state: State, action: Action): State {
       return finish(s, { hits: [...state.hits, letter], errors: state.errors + 1, hintUsed: true, event: { kind: 'hint', letter } })
     }
 
+    case 'ADVANCE_TURN': {
+      if (state.mode !== 'competitivo' || state.phase !== 'playing' || !state.turnLocked || !state.players.length) return state
+      return {
+        ...s,
+        turn: (state.turn + 1) % state.players.length,
+        turnLocked: false,
+        event: { kind: 'turn' },
+      }
+    }
+
     case 'FINISH_COMPETITION':
       if (state.mode !== 'competitivo' || state.phase === 'setup') return state
-      return { ...s, phase: 'finished', event: null }
+      return { ...s, phase: 'finished', turnLocked: false, event: null }
 
     case 'GO_SETUP':
-      return { ...s, phase: 'setup', mode: 'familia', players: [], turn: 0, event: null }
+      return { ...s, phase: 'setup', mode: 'familia', players: [], turn: 0, turnLocked: false, event: null }
   }
 }

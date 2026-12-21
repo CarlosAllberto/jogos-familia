@@ -242,6 +242,7 @@ function Playing({
   const playing = state.phase === 'playing'
   const finished = state.phase === 'finished'
   const competitive = state.mode === 'competitivo'
+  const turnLocked = playing && competitive && state.turnLocked
   const current = competitive ? state.players[state.turn] : undefined
 
   useEffect(() => {
@@ -274,7 +275,7 @@ function Playing({
         <div className="paper-card flex items-center gap-3 bg-postit p-3" role="status">
           <img src={current.photo} alt={current.name} className="size-14 shrink-0 rounded-full border-2 border-ink-dark object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="text-base text-graphite">Vez de</p>
+            <p className="text-base text-graphite">{turnLocked ? 'Veja a reação na TV...' : 'Vez de'}</p>
             <p className="truncate font-[family-name:var(--font-title)] text-3xl leading-none font-bold text-ink">{current.name}</p>
           </div>
           <span className="marker px-2 text-2xl font-bold text-ink-dark">{current.score} pts</span>
@@ -323,6 +324,7 @@ function Playing({
             return (
               <button
                 key={l}
+                disabled={turnLocked}
                 className={`sticker relative !min-h-14 !px-0 !text-3xl ${hit ? '!bg-marker' : ''} ${miss ? '!bg-ink-red !text-white' : ''}`}
                 aria-label={hit ? `${l}, tem na palavra` : miss ? `${l}, não tem` : l}
                 onClick={() => press(l)}
@@ -342,7 +344,7 @@ function Playing({
               {state.hintAvailable ? 'Dica' : 'Sem dica'}
             </PaperButton>
           )}
-          <PaperButton icon={RiQuillPenLine} className={competitive ? 'col-span-2' : ''} onClick={() => setGuess('')}>
+          <PaperButton icon={RiQuillPenLine} disabled={turnLocked} className={competitive ? 'col-span-2' : ''} onClick={() => setGuess('')}>
             Chutar palavra
           </PaperButton>
           <PaperButton

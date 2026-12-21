@@ -195,33 +195,48 @@ describe('modo competitivo', () => {
   const startComp = (word: string, state: State = initialState): State =>
     reducer(state, { type: 'START_ROUND', category: 'animais', level: 'normal', word, mode: 'competitivo', players })
 
-  it('proíbe dicas e passa a vez a cada ação (exceto letra repetida)', () => {
+  it('proíbe dicas e só passa a vez após ADVANCE_TURN (exceto letra repetida)', () => {
     let s = startComp('GATO')
     expect(canHint(s)).toBe(false)
     expect(reducer(s, { type: 'HINT', rand: 0 })).toBe(s)
     expect(s.turn).toBe(0)
+    expect(s.turnLocked).toBe(false)
 
-    // Ana acerta G -> +10 pts e passa a vez para Beto
+    // Ana acerta G -> +10 pts, trava o turno enquanto anima e ignora jogada antecipada
     s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' })
     expect(s.players[0].score).toBe(LETTER_POINTS)
-    expect(s.turn).toBe(1)
+    expect(s.turn).toBe(0)
+    expect(s.turnLocked).toBe(true)
+    expect(reducer(s, { type: 'GUESS_LETTER', letter: 'A' })).toBe(s)
 
-    // letra repetida não passa a vez nem pontua
+    // ao terminar a animação, ADVANCE_TURN libera para Beto
+    s = reducer(s, { type: 'ADVANCE_TURN' })
+    expect(s.turn).toBe(1)
+    expect(s.turnLocked).toBe(false)
+    expect(s.event).toEqual({ kind: 'turn' })
+
+    // letra repetida não trava nem passa a vez nem pontua
     s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' })
     expect(s.event).toEqual({ kind: 'repeat', letter: 'G' })
     expect(s.turn).toBe(1)
+    expect(s.turnLocked).toBe(false)
 
-    // Beto erra Z -> 0 pts e volta a vez para Ana
+    // Beto erra Z -> 0 pts, trava e volta a vez para Ana após ADVANCE_TURN
     s = reducer(s, { type: 'GUESS_LETTER', letter: 'Z' })
     expect(s.players[1].score).toBe(0)
+    expect(s.turnLocked).toBe(true)
+    s = reducer(s, { type: 'ADVANCE_TURN' })
     expect(s.turn).toBe(0)
+    expect(s.turnLocked).toBe(false)
   })
 
   it('chutar a palavra certa dá mais pontos e mantém placar entre rodadas até encerrar', () => {
     let s = startComp('GATO')
-    s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' }) // Ana +10, turn -> 1
+    s = reducer(s, { type: 'GUESS_LETTER', letter: 'G' }) // Ana +10
+    s = reducer(s, { type: 'ADVANCE_TURN' }) // turn -> 1
     s = reducer(s, { type: 'GUESS_WORD', word: 'GATO' }) // Beto +50 e vence
     expect(s.phase).toBe('won')
+    expect(s.turnLocked).toBe(false)
     expect(s.players.map((p) => p.score)).toEqual([LETTER_POINTS, WORD_POINTS])
 
     // nova rodada preserva pontos e roda quem começa
